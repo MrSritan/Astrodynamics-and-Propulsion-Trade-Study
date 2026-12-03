@@ -1,0 +1,5 @@
+# Optional Basilisk 3-DOF astrodynamics simulator (Windows & Linux, Python 3.10-3.12)
+# If you already maintain a Basilisk Python environment, point BSK_VENV to it and
+# run.sh will use it automatically instead of installing a second copy.
+-r requirements.txt
+bsk>=2.10

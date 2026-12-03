@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ADPT — Astrodynamics &amp; Propulsion Trade-Study</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body class="workbench-dark">
+  <div class="wb-shell">
+    <!-- ================================================================
+         LEFT NAVIGATION SIDEBAR — MINIMAL TAB HEADINGS ONLY (DARK MODE)
+         ================================================================ -->
+    <aside class="wb-sidebar no-print" aria-label="Project Navigation">
+      <div class="wb-brand">
+        <div class="wb-brand-kicker">ADPT · BASILISK 3-DOF</div>
+        <h1 class="wb-brand-title">Astrodynamics &amp;<br />Propulsion</h1>
+      </div>
+
+      <nav class="wb-nav" role="tablist" aria-orientation="vertical">
+        <button type="button" class="wb-tab active" data-tab="satellite" role="tab" aria-selected="true">
+          <span class="wb-tab-num">1</span>
+          <span class="wb-tab-text">
+            <span class="wb-tab-label">Satellite Properties</span>
+            <span class="wb-tab-sub">Class · Payload · Bus Battery</span>
+          </span>
+          <span class="wb-tab-dot" id="dot-satellite" title="Not yet confirmed"></span>
+        </button>
+
+        <button type="button" class="wb-tab" data-tab="mission" role="tab" aria-selected="false">
+          <span class="wb-tab-num">2</span>
+          <span class="wb-tab-text">
+            <span class="wb-tab-label">Mission Details</span>
+            <span class="wb-tab-sub">6-El Kepler · MechJeb Planner</span>
+          </span>
+          <span class="wb-tab-dot" id="dot-mission" title="Not yet confirmed"></span>
+        </button>
+
+        <button type="button" class="wb-tab" data-tab="assumptions" role="tab" aria-selected="false">
+          <span class="wb-tab-num">3</span>
+          <span class="wb-tab-text">
+            <span class="wb-tab-label">Model Assumptions</span>
+            <span class="wb-tab-sub">Margins · Solar W/m² · Limits</span>
+          </span>
+          <span class="wb-tab-dot" id="dot-assumptions" title="Not yet confirmed"></span>
+        </button>
+
+        <div class="wb-nav-sep"></div>
+
+        <button type="button" class="wb-tab wb-tab-report" data-tab="report" role="tab" aria-selected="false">
+          <span class="wb-tab-num">4</span>
+          <span class="wb-tab-text">
+            <span class="wb-tab-label">Report &amp; Analysis</span>
+            <span class="wb-tab-sub">Light-Mode Report · Basilisk</span>
+          </span>
+          <span class="wb-tab-dot" id="dot-report" title="Report status"></span>
+        </button>
+      </nav>
+
+      <div class="wb-sidebar-footer">
+        <div class="wb-theme-box">
+          <div class="wb-theme-head">
+            <label for="wb-theme-select" class="wb-fullcfg-title" style="margin:0;">Workbench Theme</label>
+            <span class="wb-theme-swatch" id="wb-theme-swatch" title="Active theme accent"></span>
+          </div>
+          <select id="wb-theme-select" class="wb-theme-select" aria-label="Workbench Theme Chooser">
+            <option value="muted-sage" selected>Muted Sage (Copper-Teal · Default)</option>
+            <option value="molten-steel">Molten Steel (Matte Orange)</option>
+            <option value="nordic-ice">1. Nordic Ice (Glaciated Cyan)</option>
+            <option value="dusk-indigo">3. Dusk Indigo (Cobalt Slate)</option>
+            <option value="deep-forest">5. Deep Forest (Pine Slate)</option>
+            <option value="smoked-amethyst">6. Smoked Amethyst (Muted Plum)</option>
+          </select>
+        </div>
+        <div class="wb-dot-legend" title="Tab indicator lights">
+          <span><i class="changed"></i>Changed</span>
+          <span><i class="saved"></i>Saved</span>
+          <span><i class="confirmed"></i>Finalised</span>
+        </div>
+        <div class="wb-fullcfg-title">Full Workbench Config</div>
+        <div class="wb-fullcfg-row">
+          <button type="button" id="btn-save-fullcfg" class="btn-dark-ghost btn-xs" title="Save all 3 tabs together to output/presets/full_config/">Save Full JSON</button>
+          <button type="button" id="btn-load-fullcfg-toggle" class="btn-dark-ghost btn-xs" title="Load a saved full_config JSON preset">Load Full</button>
+        </div>
+        <div id="fullcfg-loader" class="wb-fullcfg-loader hidden">
+          <select id="fullcfg-select" class="dark-select-sm"></select>
+          <button type="button" id="btn-apply-fullcfg" class="btn-dark-primary btn-xs">Apply</button>
+        </div>
+        <div class="wb-env-meta" id="wb-env-meta" title="Workbook & Basilisk environment provenance">
+          <span id="wb-env-line">Workbook v6 · Basilisk checking…</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ================================================================
+         MAIN WORKSPACE AREA (DARK FOR TABS 1–3 · LIGHT FOR TAB 4 REPORT)
+         ================================================================ -->
+    <main class="wb-main">
+      <!-- Global Status Toast -->
+      <div id="wb-toast" class="wb-toast hidden no-print" role="status"></div>
+
+      <!-- ==============================================================
+           TAB 1: SATELLITE PROPERTIES (DARK MODE)
+           ============================================================== -->
+      <section class="wb-panel active" id="panel-satellite" data-panel="satellite">
+        <header class="wb-panel-header">
+          <div>
+            <div class="wb-kicker">TAB 1 · SPACECRAFT DEFINITION</div>
+            <h2>Satellite Properties</h2>
+            <p class="wb-lead">Define spacecraft class envelope, payload mass, drag/solar reference area, and Payload/Bus Battery (kept strictly separate from dynamic Propulsion Battery).</p>
+          </div>
+          <div class="preset-bar">
+            <label class="preset-lbl" for="preset-select-satellite">Satellite Presets</label>
+            <select id="preset-select-satellite" class="dark-select-sm preset-select" data-category="satellite"></select>
+            <button type="button" class="btn-dark-ghost btn-sm btn-load-preset" data-category="satellite">Load</button>
+            <button type="button" class="btn-dark-ghost btn-save-preset" data-tab="satellite" style="padding:6px 10px;font-size:11.8px;">Save Preset</button>
+            <button type="button" class="btn-dark-ghost btn-sm btn-delete-preset" data-category="satellite" title="Delete selected preset">✕</button>
+          </div>
+        </header>
+
+        <!-- ZONE A: INPUTS -->
+        <div class="wb-zone">
+          <div class="wb-zone-title">Zone A — Satellite Inputs</div>
+          <div class="wb-card-grid cols-2">
+            <div class="wb-card">
+              <h3 class="wb-card-title">Spacecraft Class &amp; Payload</h3>
+              <div class="field-row">
+                <label for="class_code">Spacecraft Size Class (Axis 3)</label>
+                <select id="class_code" class="dark-input"></select>
+                <div class="field-hint" id="class-envelope-hint">Loading class envelope…</div>
+              </div>
+              <div class="field-grid-2">
+                <div class="field-row">
+                  <label for="payload_kg">Payload / Residual Mass (kg)</label>
+                  <input type="number" id="payload_kg" class="dark-input" value="0.5" min="0.01" step="0.1" />
+                </div>
+                <div class="field-row">
+                  <label for="drag_area_m2">Drag / Solar Cross-Section (m²)</label>
+                  <input type="number" id="drag_area_m2" class="dark-input" value="0.05" min="0.001" step="0.01" />
+                </div>
+              </div>
+            </div>
+
+            <div class="wb-card">
+              <h3 class="wb-card-title">Payload / Bus Battery <span class="badge-separate">Strictly Separate from Propulsion Battery</span></h3>
+              <div class="field-row">
+                <label>Payload Battery Accounting Mode</label>
+                <div class="seg-toggle" id="payload-batt-mode-toggle">
+                  <button type="button" class="seg-btn active" data-val="bundled">Bundled in Bus Fraction (v6 Parity)</button>
+                  <button type="button" class="seg-btn" data-val="explicit">Explicit Payload Battery</button>
+                </div>
+                <div class="field-hint">Propulsion battery is always sized dynamically per candidate thruster from firing power and included inside Propulsion Dry Mass.</div>
+              </div>
+
+              <details id="acc-payload-batt" class="dark-accordion">
+                <summary>
+                  <span>Explicit Payload / Bus Battery Overrides</span>
+                  <span class="acc-chev">▸</span>
+                </summary>
+                <div id="payload-batt-explicit-fields" class="dark-accordion-body">
+                  <div class="field-grid-3">
+                    <div class="field-row">
+                      <label for="payload_eclipse_power_w">Eclipse Load (W)</label>
+                      <input type="number" id="payload_eclipse_power_w" class="dark-input" value="50" min="0" step="5" />
+                    </div>
+                    <div class="field-row">
+                      <label for="payload_eclipse_hours">Eclipse Duration (h)</label>
+                      <input type="number" id="payload_eclipse_hours" class="dark-input" value="0.60" min="0" step="0.05" />
+                    </div>
+                    <div class="field-row">
+                      <label for="payload_batt_dod">Max DoD (0.05–1.0)</label>
+                      <input type="number" id="payload_batt_dod" class="dark-input" value="0.80" min="0.05" max="1.0" step="0.05" />
+                    </div>
+                  </div>
+                  <div class="field-grid-2">
+                    <div class="field-row">
+                      <label for="payload_battery_direct_wh">Direct Energy Override (Wh, optional)</label>
+                      <input type="number" id="payload_battery_direct_wh" class="dark-input" placeholder="Auto (P × t)" min="0" step="10" />
+                    </div>
+                    <div class="field-row">
+                      <label for="payload_battery_direct_kg">Direct Mass Override (kg, optional)</label>
+                      <input type="number" id="payload_battery_direct_kg" class="dark-input" placeholder="Auto from Wh/kg" min="0" step="0.1" />
+                    </div>
+                  </div>
+                </div>
+              </details>
+            </div>
+          </div>
+
+          <!-- STREAMLINED 2-BUTTON ACTION BAR -->
+          <div class="tab-action-bar">
+            <button type="button" class="btn-dark-secondary btn-save-tab" data-tab="satellite">Save Draft</button>
+            <button type="button" class="btn-dark-primary btn-confirm-tab" data-tab="satellite">Save &amp; Confirm → Update Preview</button>
+            <span class="tab-status-text" id="status-satellite"></span>
+          </div>
+        </div>
+
+        <!-- ZONE B: LIVE CALCULATED OUTPUTS -->
+        <div class="wb-zone" id="live-satellite-zone">
+          <div class="wb-zone-title">Zone B — Live Satellite Envelope &amp; Mass Margin Preview</div>
+          <div id="live-satellite-body" class="live-output-box">
+            <div class="live-placeholder">Click <strong>Save &amp; Confirm</strong> to calculate spacecraft envelope, bus subsystem baseline masses, payload battery mass, and available propulsion mass margin.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==============================================================
+           TAB 2: MISSION DETAILS & MECHJEB MANEUVER PLANNER (DARK MODE)
+           ============================================================== -->
+      <section class="wb-panel" id="panel-mission" data-panel="mission">
+        <header class="wb-panel-header">
+          <div>
+            <div class="wb-kicker">TAB 2 · ASTRODYNAMICS &amp; MANEUVER DESIGN</div>
+            <h2>Mission Details &amp; Planning</h2>
+            <p class="wb-lead">Configure 6-element Keplerian orbits, use benchmark presets or custom transfers, or assemble multi-burn MechJeb-style maneuver sequences with simultaneous combined burns.</p>
+          </div>
+          <div class="preset-bar">
+            <label class="preset-lbl" for="preset-select-mission">Mission Presets</label>
+            <select id="preset-select-mission" class="dark-select-sm preset-select" data-category="mission"></select>
+            <button type="button" class="btn-dark-ghost btn-sm btn-load-preset" data-category="mission">Load</button>
+            <button type="button" class="btn-dark-ghost btn-save-preset" data-tab="mission" style="padding:6px 10px;font-size:11.8px;">Save Preset</button>
+            <button type="button" class="btn-dark-ghost btn-sm btn-delete-preset" data-category="mission" title="Delete selected preset">✕</button>
+          </div>
+        </header>
+
+        <!-- ZONE A: INPUTS -->
+        <div class="wb-zone">
+          <div class="wb-zone-title">Zone A — Mission &amp; Trajectory Inputs</div>
+
+          <!-- Mission Mode Switch -->
+          <div class="wb-card mb-14">
+            <div class="mode-bar">
+              <div>
+                <div class="field-lbl-sm">Mission Definition Mode</div>
+                <div class="seg-toggle" id="mission-mode-toggle">
+                  <button type="button" class="seg-btn active" data-mode="preset">Scenario Preset (14)</button>
+                  <button type="button" class="seg-btn" data-mode="custom">Custom 6-Element Transfer</button>
+                  <button type="button" class="seg-btn" data-mode="planner">MechJeb Maneuver Planner</button>
+                </div>
+              </div>
+              <div class="field-row compact-inline">
+                <label for="mission_label">Custom Label (optional)</label>
+                <input type="text" id="mission_label" class="dark-input" placeholder="Auto-generated from orbit" />
+              </div>
+            </div>
+          </div>
+
+          <!-- PRESET MODE -->
+          <div id="mission-preset-box" class="wb-card mb-14">
+            <h3 class="wb-card-title">Scenario Preset Selection</h3>
+            <div class="field-row">
+              <label for="preset_key">Reference Mission / Basilisk Benchmark</label>
+              <select id="preset_key" class="dark-input"></select>
+              <div class="field-hint" id="preset-desc">Select a Basilisk S1–S5 scenario or Axis-1 v6 benchmark.</div>
+            </div>
+          </div>
+
+          <!-- CUSTOM 6-ELEMENT ORBIT MODE (EXPLICIT VARIABLE NAMING) -->
+          <div id="mission-custom-box" class="wb-card-grid cols-2 mb-14 hidden">
+            <div class="wb-card">
+              <div class="card-head-flex">
+                <h3 class="wb-card-title">Initial / Parking Orbit (6-Element Keplerian)</h3>
+                <div class="seg-toggle seg-xs" id="orbit1-shape-toggle">
+                  <button type="button" class="seg-btn active" data-shape="circular">Circular</button>
+                  <button type="button" class="seg-btn" data-shape="elliptical">Elliptical</button>
+                </div>
+              </div>
+              <div class="kepler-grid-6">
+                <div class="field-row kepler-field">
+                  <label for="hp1_km"><span id="lbl-hp1">Perigee Altitude</span><span class="sym">h_p (km)</span></label>
+                  <input type="number" id="hp1_km" class="dark-input" value="400" min="120" step="10" />
+                </div>
+                <div class="field-row kepler-field locked-circular" id="wrap-ha1">
+                  <label for="ha1_km"><span>Apogee Altitude<span id="lock-ha1" class="kepler-lock-tag">= h_p</span></span><span class="sym">h_a (km)</span></label>
+                  <input type="number" id="ha1_km" class="dark-input" value="400" min="120" step="10" readonly />
+                </div>
+                <div class="field-row kepler-field">
+                  <label for="inc1_deg"><span>Inclination</span><span class="sym">i (deg)</span></label>
+                  <input type="number" id="inc1_deg" class="dark-input" value="28.5" min="0" max="180" step="0.1" />
+                </div>
+                <div class="field-row kepler-field">
+                  <label for="raan1_deg" title="Right Ascension of the Ascending Node"><span>RAAN (Ascending Node)</span><span class="sym">Ω (deg)</span></label>
+                  <input type="number" id="raan1_deg" class="dark-input" value="0" min="0" max="360" step="1" />
+                </div>
+                <div class="field-row kepler-field">
+                  <label for="argp1_deg"><span>Argument of Perigee</span><span class="sym">ω (deg)</span></label>
+                  <input type="number" id="argp1_deg" class="dark-input" value="0" min="0" max="360" step="1" />
+                </div>
+                <div class="field-row kepler-field">
+                  <label for="nu1_deg"><span>True Anomaly at Epoch</span><span class="sym">ν₀ (deg)</span></label>
+                  <input type="number" id="nu1_deg" class="dark-input" value="0" min="0" max="360" step="1" />
+                </div>
+              </div>
+            </div>
+
+            <div class="wb-card">
+              <div class="card-head-flex">
+                <h3 class="wb-card-title">Target / Operational Orbit (6-Element Keplerian)</h3>
+                <div class="seg-toggle seg-xs" id="orbit2-shape-toggle">
+                  <button type="button" class="seg-btn active" data-shape="circular">Circular</button>
+                  <button type="button" class="seg-btn" data-shape="elliptical">Elliptical</button>
+                </div>
+              </div>
+              <div class="kepler-grid-6">
+                <div class="field-row kepler-field">
+                  <label for="hp2_km"><span id="lbl-hp2">Perigee Altitude</span><span class="sym">h_p (km)</span></label>
+                  <input type="number" id="hp2_km" class="dark-input" value="1100" min="120" step="10" />
+                </div>
+                <div class="field-row kepler-field locked-circular" id="wrap-ha2">
+                  <label for="ha2_km"><span>Apogee Altitude<span id="lock-ha2" class="kepler-lock-tag">= h_p</span></span><span class="sym">h_a (km)</span></label>
+                  <input type="number" id="ha2_km" class="dark-input" value="1100" min="120" step="10" readonly />
+                </div>
+                <div class="field-row kepler-field">
+                  <label for="inc2_deg"><span>Inclination</span><span class="sym">i (deg)</span></label>
+                  <input type="number" id="inc2_deg" class="dark-input" value="28.5" min="0" max="180" step="0.1" />
+                </div>
+                <div class="field-row kepler-field">
+                  <label for="raan2_deg" title="Right Ascension of the Ascending Node"><span>RAAN (Ascending Node)</span><span class="sym">Ω (deg)</span></label>
+                  <input type="number" id="raan2_deg" class="dark-input" value="0" min="0" max="360" step="1" />
+                </div>
+                <div class="field-row kepler-field">
+                  <label for="argp2_deg"><span>Argument of Perigee</span><span class="sym">ω (deg)</span></label>
+                  <input type="number" id="argp2_deg" class="dark-input" value="0" min="0" max="360" step="1" />
+                </div>
+                <div class="field-row kepler-field">
+                  <label for="nu2_deg"><span>True Anomaly at Epoch</span><span class="sym">ν₀ (deg)</span></label>
+                  <input type="number" id="nu2_deg" class="dark-input" value="0" min="0" max="360" step="1" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- MECHJEB MANEUVER PLANNER MODE -->
+          <div id="mission-planner-box" class="mb-14 hidden">
+            <div class="wb-card mb-14">
+              <div class="card-head-flex">
+                <h3 class="wb-card-title">Initial Orbit (Starting State for Maneuver Chain)</h3>
+                <div class="planner-templates">
+                  <span class="field-hint">Quick Templates:</span>
+                  <button type="button" class="btn-dark-ghost btn-xs" data-template="leo_geo_combined">LEO 28.5° → GEO Combined</button>
+                  <button type="button" class="btn-dark-ghost btn-xs" data-template="gto_geo_combined">GTO 6° → GEO Combined</button>
+                  <button type="button" class="btn-dark-ghost btn-xs" data-template="leo_multistep">LEO Raise + Plane + Phasing</button>
+                </div>
+              </div>
+              <div class="kepler-grid-6">
+                <div class="field-row kepler-field">
+                  <label for="pl_hp1_km"><span>Perigee Altitude</span><span class="sym">h_p (km)</span></label>
+                  <input type="number" id="pl_hp1_km" class="dark-input" value="400" min="120" step="10" />
+                </div>
+                <div class="field-row kepler-field">
+                  <label for="pl_ha1_km"><span>Apogee Altitude</span><span class="sym">h_a (km)</span></label>
+                  <input type="number" id="pl_ha1_km" class="dark-input" value="400" min="120" step="10" />
+                </div>
+                <div class="field-row kepler-field">
+                  <label for="pl_inc1_deg"><span>Inclination</span><span class="sym">i (deg)</span></label>
+                  <input type="number" id="pl_inc1_deg" class="dark-input" value="28.5" min="0" max="180" step="0.1" />
+                </div>
+                <div class="field-row kepler-field">
+                  <label for="pl_raan1_deg" title="Right Ascension of the Ascending Node"><span>RAAN (Ascending Node)</span><span class="sym">Ω (deg)</span></label>
+                  <input type="number" id="pl_raan1_deg" class="dark-input" value="0" min="0" max="360" step="1" />
+                </div>
+                <div class="field-row kepler-field">
+                  <label for="pl_argp1_deg"><span>Argument of Perigee</span><span class="sym">ω (deg)</span></label>
+                  <input type="number" id="pl_argp1_deg" class="dark-input" value="0" min="0" max="360" step="1" />
+                </div>
+                <div class="field-row kepler-field">
+                  <label for="pl_nu1_deg"><span>True Anomaly at Epoch</span><span class="sym">ν₀ (deg)</span></label>
+                  <input type="number" id="pl_nu1_deg" class="dark-input" value="0" min="0" max="360" step="1" />
+                </div>
+              </div>
+            </div>
+
+            <div class="wb-card">
+              <div class="card-head-flex">
+                <h3 class="wb-card-title">MechJeb-Style Maneuver Sequence Builder (14 Operations)</h3>
+                <button type="button" id="btn-add-maneuver-step" class="btn-dark-primary btn-sm">+ Add Maneuver Step</button>
+              </div>
+              <div id="maneuver-chain-list" class="maneuver-chain-list"></div>
+              <div class="field-hint mt-6">Tip: Use <strong>Combined Transfer + Plane Change</strong> or <strong>Combined Apsidal + Plane Turn</strong> to save hundreds of m/s via simultaneous vector addition.</div>
+            </div>
+          </div>
+
+          <!-- LAUNCH VEHICLE SHARE + PROGRESSIVE DISCLOSURE ACCORDION FOR SK / DISPOSAL / SPIRAL -->
+          <div class="wb-card">
+            <h3 class="wb-card-title">Launch Vehicle Share (LV vs. Spacecraft Split)</h3>
+            <div class="field-row">
+              <label>Who Executes Transfer Δv?</label>
+              <div class="seg-toggle" id="lv-share-toggle">
+                <button type="button" class="seg-btn active" data-lv="onboard_full">Full On-Board (0% LV)</button>
+                <button type="button" class="seg-btn" data-lv="partial_lv">Part LV / Part Sat</button>
+                <button type="button" class="seg-btn" data-lv="lv_to_target">LV Transfer Only (100%)</button>
+              </div>
+            </div>
+            <div id="lv-pct-wrap" class="field-row hidden">
+              <label for="lv_dv_pct">LV Share of Transfer Δv: <strong id="lv-pct-val">50%</strong> (SAT: <strong id="sat-pct-val">50%</strong>)</label>
+              <input type="range" id="lv_dv_pct" min="5" max="95" step="5" value="50" class="dark-range" />
+            </div>
+
+            <details id="acc-mission-ops" class="dark-accordion">
+              <summary>
+                <span>Station-Keeping, End-of-Life Disposal &amp; Spiral Margin</span>
+                <span class="acc-chev">▸</span>
+              </summary>
+              <div class="dark-accordion-body">
+                <div class="field-grid-2">
+                  <div class="field-row">
+                    <label for="sk_mode">Station Keeping</label>
+                    <select id="sk_mode" class="dark-input">
+                      <option value="auto">Auto (by target altitude)</option>
+                      <option value="leo_drag">LEO Atmospheric Drag</option>
+                      <option value="geo_nssk_ewsk">GEO NSSK + EWSK</option>
+                      <option value="meo_lunisolar">MEO Lunisolar / Eccentricity</option>
+                      <option value="none">None (Transfer Only)</option>
+                    </select>
+                  </div>
+                  <div class="field-row">
+                    <label for="mission_years">Operational Duration (yr)</label>
+                    <input type="number" id="mission_years" class="dark-input" value="5" min="0" step="0.5" />
+                  </div>
+                  <div class="field-row">
+                    <label for="disposal">End-of-Life Disposal</label>
+                    <select id="disposal" class="dark-input">
+                      <option value="auto">Auto (&lt;2,000 km De-orbit / else Graveyard)</option>
+                      <option value="deorbit">De-orbit (perigee → 80 km)</option>
+                      <option value="graveyard">Graveyard (+300 km)</option>
+                      <option value="none">None</option>
+                    </select>
+                  </div>
+                  <div class="field-row">
+                    <label for="mission_window_days">Mission Time Window (days)</label>
+                    <input type="number" id="mission_window_days" class="dark-input" value="1825" min="0.1" step="10" />
+                  </div>
+                </div>
+                <div class="field-row checkbox-row">
+                  <label class="checkbox-label">
+                    <input type="checkbox" id="apply_spiral_dv_penalty" checked />
+                    Charge true Edelbaum spiral Δv penalty to low-thrust electric engines
+                  </label>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <!-- STREAMLINED 2-BUTTON ACTION BAR -->
+          <div class="tab-action-bar">
+            <button type="button" class="btn-dark-secondary btn-save-tab" data-tab="mission">Save Draft</button>
+            <button type="button" class="btn-dark-primary btn-confirm-tab" data-tab="mission">Save &amp; Confirm → Update Preview</button>
+            <span class="tab-status-text" id="status-mission"></span>
+          </div>
+        </div>
+
+        <!-- ZONE B: LIVE CALCULATED OUTPUTS + LIVE DARK-MODE 3-AXIS PROJECTIONS -->
+        <div class="wb-zone" id="live-mission-zone">
+          <div class="wb-zone-title">Zone B — Live Astrodynamics, Maneuver Table &amp; 3-Axis Orthogonal Orbit Projections (Dark Mode)</div>
+          <div id="live-mission-body" class="live-output-box">
+            <div class="live-placeholder">Click <strong>Save &amp; Confirm</strong> to compute the Δv budget, 6-element Keplerian handover/target states, MechJeb maneuver table, and render the live Dark-Mode 3-Axis Orthogonal Orbit Projections.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==============================================================
+           TAB 3: MODEL ASSUMPTIONS & CONSTRAINTS (DARK MODE)
+           ============================================================== -->
+      <section class="wb-panel" id="panel-assumptions" data-panel="assumptions">
+        <header class="wb-panel-header">
+          <div>
+            <div class="wb-kicker">TAB 3 · PROPULSION SIZING PARAMETERS &amp; OUTPUT PATH</div>
+            <h2>Model Assumptions</h2>
+            <p class="wb-lead">Configure Axis-4 sizing margins, propulsion power &amp; solar array areal density (W/m²), propulsion battery sizing, optional class limit overrides, and local export folder.</p>
+          </div>
+          <div class="preset-bar">
+            <label class="preset-lbl" for="preset-select-assumptions">Assumptions Presets</label>
+            <select id="preset-select-assumptions" class="dark-select-sm preset-select" data-category="assumptions"></select>
+            <button type="button" class="btn-dark-ghost btn-sm btn-load-preset" data-category="assumptions">Load</button>
+            <button type="button" class="btn-dark-ghost btn-save-preset" data-tab="assumptions" style="padding:6px 10px;font-size:11.8px;">Save Preset</button>
+            <button type="button" class="btn-dark-ghost btn-sm btn-delete-preset" data-category="assumptions" title="Delete selected preset">✕</button>
+          </div>
+        </header>
+
+        <!-- ZONE A: INPUTS -->
+        <div class="wb-zone">
+          <div class="wb-zone-title">Zone A — Propulsion Sizing &amp; Power Assumptions</div>
+          <div class="wb-card-grid cols-2">
+            <div class="wb-card">
+              <h3 class="wb-card-title">Δv Margin, Duty Cycle &amp; Power Hardware</h3>
+              <div class="field-grid-2">
+                <div class="field-row">
+                  <label for="dv_multiplier">Δv Margin Multiplier</label>
+                  <input type="number" id="dv_multiplier" class="dark-input" value="1.10" min="1.0" max="2.5" step="0.01" />
+                </div>
+                <div class="field-row">
+                  <label for="duty_fraction">Thruster Duty Fraction (0–1)</label>
+                  <input type="number" id="duty_fraction" class="dark-input" value="0.50" min="0.05" max="1.0" step="0.05" />
+                </div>
+                <div class="field-row">
+                  <label for="array_w_per_kg">Solar Array Specific Power (W/kg)</label>
+                  <input type="number" id="array_w_per_kg" class="dark-input" value="65" min="5" step="5" />
+                </div>
+                <div class="field-row">
+                  <label for="array_w_per_m2">Solar Array Areal Power (W/m²)</label>
+                  <input type="number" id="array_w_per_m2" class="dark-input" value="280" min="50" step="10" />
+                </div>
+                <div class="field-row">
+                  <label for="battery_wh_per_kg">Battery Specific Energy (Wh/kg)</label>
+                  <input type="number" id="battery_wh_per_kg" class="dark-input" value="200" min="20" step="10" />
+                </div>
+                <div class="field-row">
+                  <label for="battery_hours">Prop. Battery Firing Buffer (h)</label>
+                  <input type="number" id="battery_hours" class="dark-input" value="0.583" min="0" step="0.05" />
+                </div>
+                <div class="field-row">
+                  <label for="prop_batt_dod">Propulsion Battery DoD (0.05–1.0)</label>
+                  <input type="number" id="prop_batt_dod" class="dark-input" value="1.0" min="0.05" max="1.0" step="0.05" />
+                </div>
+                <div class="field-row">
+                  <label for="g0_val">Standard Gravity g₀ (m/s²)</label>
+                  <input type="number" id="g0_val" class="dark-input" value="9.80665" step="0.00001" />
+                </div>
+              </div>
+            </div>
+
+            <div class="wb-card">
+              <h3 class="wb-card-title">Local Export Directory &amp; Class Envelope Overrides</h3>
+              <div class="field-row">
+                <label for="output_dir">Local Output Directory (Presets, Reports &amp; Vizard)</label>
+                <div class="path-picker-row">
+                  <input type="text" id="output_dir" class="dark-input" placeholder="Loading default output path…" />
+                  <button type="button" id="btn-browse-dir" class="btn-dark-secondary btn-sm">Browse…</button>
+                </div>
+              </div>
+
+              <details id="acc-class-overrides" class="dark-accordion">
+                <summary>
+                  <span>Optional Class Envelope Overrides (Mass, Power &amp; Volume)</span>
+                  <span class="acc-chev">▸</span>
+                </summary>
+                <div class="dark-accordion-body">
+                  <div class="field-grid-2">
+                    <div class="field-row">
+                      <label for="override_lower_mass_kg">Min Wet Mass Override (kg)</label>
+                      <input type="number" id="override_lower_mass_kg" class="dark-input" placeholder="Class default" min="0.1" step="1" />
+                    </div>
+                    <div class="field-row">
+                      <label for="override_upper_mass_kg">Max Wet Mass Override (kg)</label>
+                      <input type="number" id="override_upper_mass_kg" class="dark-input" placeholder="Class default" min="0.1" step="1" />
+                    </div>
+                    <div class="field-row">
+                      <label for="override_power_limit_w">Power Limit Override (W)</label>
+                      <input type="number" id="override_power_limit_w" class="dark-input" placeholder="Class default" min="1" step="10" />
+                    </div>
+                    <div class="field-row">
+                      <label for="override_volume_limit_l">Volume Limit Override (L)</label>
+                      <input type="number" id="override_volume_limit_l" class="dark-input" placeholder="Class default" min="0.1" step="0.5" />
+                    </div>
+                  </div>
+                </div>
+              </details>
+            </div>
+          </div>
+
+          <!-- STREAMLINED 2-BUTTON ACTION BAR -->
+          <div class="tab-action-bar">
+            <button type="button" class="btn-dark-secondary btn-save-tab" data-tab="assumptions">Save Draft</button>
+            <button type="button" class="btn-dark-primary btn-confirm-tab" data-tab="assumptions">Save &amp; Confirm → Update Preview</button>
+            <span class="tab-status-text" id="status-assumptions"></span>
+          </div>
+        </div>
+
+        <!-- ZONE B: LIVE CALCULATED OUTPUTS -->
+        <div class="wb-zone" id="live-assumptions-zone">
+          <div class="wb-zone-title">Zone B — Live Power/Mass Scaling &amp; Effective Class Constraints</div>
+          <div id="live-assumptions-body" class="live-output-box">
+            <div class="live-placeholder">Click <strong>Save &amp; Confirm</strong> to preview effective class limits, solar array area &amp; mass per 100 W firing power, and propulsion vs. payload battery separation.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==============================================================
+           TAB 4: REPORT & ANALYSIS (LIGHT-MODE FORMAL REPORT SHEET)
+           ============================================================== -->
+      <section class="wb-panel" id="panel-report" data-panel="report">
+        <!-- Dark Control Strip above Light-Mode Report Paper -->
+        <div class="report-toolbar no-print">
+          <div class="report-toolbar-left">
+            <button type="button" id="btn-run-analysis" class="btn-dark-primary">Run Trade-Study Analysis</button>
+            <button type="button" id="btn-run-basilisk" class="btn-dark-emerald">Verify Top-5 in Basilisk 3-DOF</button>
+            <button type="button" id="btn-cancel-basilisk" class="btn-dark-danger hidden">Cancel Sim</button>
+            <div class="sort-group" aria-label="Ranking Priority">
+              <span class="sort-lbl">Rank by:</span>
+              <button type="button" class="sort-btn active" data-sort="isp">Max Isp</button>
+              <button type="button" class="sort-btn" data-sort="wet_mass">Min Wet Mass</button>
+              <button type="button" class="sort-btn" data-sort="time">Fastest</button>
+            </div>
+          </div>
+          <div class="report-toolbar-right">
+            <button type="button" id="btn-export-bundle" class="btn-dark-secondary btn-sm">Export Bundle</button>
+            <button type="button" id="btn-export-vizard" class="btn-dark-ghost btn-sm">Vizard .bin</button>
+            <button type="button" id="btn-print-report" class="btn-dark-ghost btn-sm">Print / PDF</button>
+          </div>
+        </div>
+
+        <!-- Basilisk 3-DOF Progress Banner -->
+        <div id="sim-progress-banner" class="sim-banner hidden no-print">
+          <div class="sim-banner-row">
+            <span id="sim-progress-text">Initializing Basilisk 3-DOF verification…</span>
+            <span id="sim-progress-pct">0%</span>
+          </div>
+          <div class="sim-bar-track"><div id="sim-bar-fill" class="sim-bar-fill" style="width: 0%"></div></div>
+        </div>
+
+        <!-- LIGHT-MODE PUBLICATION REPORT SHEET -->
+        <article class="report-paper" id="report-paper">
+          <header class="rpt-header">
+            <div class="rpt-header-top">
+              <div>
+                <div class="rpt-kicker">ADPT — ASTRODYNAMICS &amp; PROPULSION TRADE-STUDY REPORT</div>
+                <h1 class="rpt-title" id="rpt-title">Satellite Propulsion Trade-Study &amp; Astrodynamics Analysis</h1>
+              </div>
+              <div class="rpt-meta-box">
+                <div><strong>Generated:</strong> <span id="rpt-generated">—</span></div>
+                <div><strong>Workbook:</strong> <span id="rpt-workbook">—</span></div>
+                <div><strong>Provenance:</strong> <span id="rpt-provenance" class="prov-badge">ANALYTIC</span></div>
+              </div>
+            </div>
+          </header>
+
+          <!-- Executive Dual Blocks: LV Requirements & Spacecraft Propulsion Recommendation -->
+          <div class="rpt-dual-grid" id="rpt-exec-dual">
+            <div class="rpt-exec-card rpt-exec-lv">
+              <div class="rpt-exec-tag">LAUNCH VEHICLE REQUIREMENTS</div>
+              <div id="rpt-lv-summary" class="rpt-exec-body">Run analysis to populate Launch Vehicle requirements.</div>
+            </div>
+            <div class="rpt-exec-card rpt-exec-sat">
+              <div class="rpt-exec-tag">SPACECRAFT PROPULSION RECOMMENDATION</div>
+              <div id="rpt-sat-summary" class="rpt-exec-body">Run analysis to populate mission Δv and top spacecraft propulsion recommendation.</div>
+            </div>
+          </div>
+
+          <!-- SECTION 1 -->
+          <section class="rpt-section" id="sec-1">
+            <h2 class="rpt-h2">1. Input Specification &amp; Spacecraft Envelope</h2>
+            <div id="rpt-sec1-content" class="rpt-grid-2">
+              <div class="rpt-empty">Click <strong>Run Trade-Study Analysis</strong> above to generate the full engineering report.</div>
+            </div>
+            <div id="rpt-sec1-orbits" class="rpt-sec1-orbits"></div>
+          </section>
+
+          <!-- SECTION 2 -->
+          <section class="rpt-section" id="sec-2">
+            <h2 class="rpt-h2">2. Mission Requirements &amp; Astrodynamics Analysis</h2>
+            <div id="rpt-sec2-kpis" class="rpt-kpi-strip"></div>
+            <div id="rpt-sec2-rationale" class="rpt-rationale-box hidden"></div>
+            <div class="rpt-fig-full" id="fig-wrap-3axis">
+              <div class="rpt-fig-cap">Figure 2.1 — 3-Axis Node-Aligned Orthogonal Orbit Projections (AN–DN, North–South, Cross)</div>
+              <img id="img-fig-2-1" class="rpt-fig-img hidden" alt="Figure 2.1 3-Axis Orthogonal Orbit Projections" />
+            </div>
+            <div class="rpt-fig-grid">
+              <div class="rpt-fig-card">
+                <div class="rpt-fig-cap">Figure 2.2 — Mission Δv Budget Allocation &amp; Transfer Strategy Comparison</div>
+                <img id="img-fig-2-2" class="rpt-fig-img hidden" alt="Figure 2.2 Delta-v Breakdown" />
+              </div>
+              <div class="rpt-table-wrap">
+                <h3 class="rpt-h3">Table 2.1 — Maneuver Budget Breakdown</h3>
+                <table class="rpt-table" id="tbl-maneuvers">
+                  <thead>
+                    <tr>
+                      <th>Code</th>
+                      <th>Phase &amp; Maneuver</th>
+                      <th>Timing / Node</th>
+                      <th class="num">Δv (m/s)</th>
+                      <th class="num">RTN [R, T, N]</th>
+                      <th>Paid By</th>
+                      <th>Post-Burn Orbit / Notes</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="rpt-table-wrap mt-12">
+              <h3 class="rpt-h3">Table 2.2 — Transfer Strategy Comparison</h3>
+              <table class="rpt-table" id="tbl-strategies">
+                <thead>
+                  <tr>
+                    <th>Strategy</th>
+                    <th class="num">Δv (m/s)</th>
+                    <th>Burns</th>
+                    <th class="num">TOF (days)</th>
+                    <th class="num">vs. Optimum</th>
+                    <th>Engineering Notes</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- SECTION 3 -->
+          <section class="rpt-section" id="sec-3">
+            <h2 class="rpt-h2">3. Propulsion Trade Study &amp; Shortlist Analysis</h2>
+            <div id="rpt-trade-commentary" class="rpt-commentary"></div>
+
+            <div>
+              <div class="rpt-table-headbar">
+                <h3 class="rpt-h3" style="margin:0;">Table 3.1 — Top-5 Ranked Surviving Propulsion Families (Expanded Subsystem, Impulse &amp; T/W Audit)</h3>
+                <div class="rpt-col-pills no-print" id="tbl-shortlist-colpills" role="group" aria-label="Table 3.1 Column View">
+                  <button type="button" class="rpt-col-pill active" data-colview="all">All 19 Columns</button>
+                  <button type="button" class="rpt-col-pill" data-colview="mass">Mass Breakdown</button>
+                  <button type="button" class="rpt-col-pill" data-colview="perf">Performance &amp; Orbits</button>
+                </div>
+              </div>
+              <div class="rpt-table-wrap">
+              <table class="rpt-table rpt-table-compact" id="tbl-shortlist" data-colview="all">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Thruster Family / Propellant</th>
+                    <th class="num">Isp (s)</th>
+                    <th class="num">Thrust</th>
+                    <th class="num">Tot. Imp. (kN·s)</th>
+                    <th>Transfer Technique</th>
+                    <th>Burns / Transfer Orbits</th>
+                    <th class="num">m_p (kg)</th>
+                    <th class="num">Fixed α (kg)</th>
+                    <th class="num">Tank β·m_p</th>
+                    <th class="num">Array (kg / m²)</th>
+                    <th class="num">Prop Batt</th>
+                    <th class="num">Pay. Batt</th>
+                    <th class="num">Prop. Dry</th>
+                    <th class="num">S/C Dry</th>
+                    <th class="num">S/C Wet</th>
+                    <th class="num">S/C T/W</th>
+                    <th class="num">Prop T/W (W/D)</th>
+                    <th class="num">Elapsed (d)</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+              </div>
+            </div>
+
+            <div class="rpt-fig-grid mt-14">
+              <div class="rpt-fig-card">
+                <div class="rpt-fig-cap">Figure 3.1A — 8-Component Spacecraft Mass Distribution (Top-5 Shortlist)</div>
+                <img id="img-fig-3-1a" class="rpt-fig-img hidden" alt="Figure 3.1A 8-Component Mass Distribution" />
+              </div>
+              <div class="rpt-fig-card">
+                <div class="rpt-fig-cap">Figure 3.2 — Propellant Mass vs. Transfer Time Pareto Trade-Off</div>
+                <img id="img-fig-3-2" class="rpt-fig-img hidden" alt="Figure 3.2 Pareto Trade-Off" />
+              </div>
+            </div>
+
+            <div class="rpt-fig-full mt-14">
+              <div class="rpt-fig-cap">Figure 3.1B — #1 Ranked Candidate Subsystem Mass Breakdown &amp; Propulsion Metrics</div>
+              <img id="img-fig-3-1b" class="rpt-fig-img hidden" alt="Figure 3.1B Subsystem Breakdown" />
+            </div>
+
+            <div class="rpt-fig-full mt-14 hidden" id="fig-wrap-3-3">
+              <div class="rpt-fig-cap">Figure 3.3 — Basilisk 3-DOF Simulated Perigee &amp; Apogee Altitude Evolution</div>
+              <img id="img-fig-3-3" class="rpt-fig-img hidden" alt="Figure 3.3 Basilisk 3-DOF Altitude" />
+            </div>
+
+            <details class="rpt-details mt-16">
+              <summary>Section 3B — Complete 37-Variant Screening Audit Matrix &amp; 3 Propellantless Concepts</summary>
+              <div class="rpt-table-wrap mt-8">
+                <table class="rpt-table rpt-table-compact" id="tbl-all-variants">
+                  <thead>
+                    <tr>
+                      <th>Variant</th>
+                      <th>Status</th>
+                      <th class="num">Isp (s)</th>
+                      <th class="num">Prop. (kg)</th>
+                      <th class="num">Fixed α (kg)</th>
+                      <th class="num">Tank β·m_p</th>
+                      <th class="num">Prop Array (kg / m²)</th>
+                      <th class="num">Prop Batt (kg)</th>
+                      <th class="num">Prop. Dry</th>
+                      <th class="num">S/C Dry</th>
+                      <th class="num">S/C Wet</th>
+                      <th>Failed / Unknown Gates</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </details>
+          </section>
+
+          <!-- SECTION 4: GLOSSARY OF ABBREVIATIONS, SYMBOLS & SHORT FORMS -->
+          <section class="rpt-section" id="sec-glossary">
+            <h2 class="rpt-h2">4. Glossary of Engineering Abbreviations, Symbols &amp; Short Forms</h2>
+            <p class="rpt-glossary-intro">
+              Complete reference for all orbital mechanics symbols, maneuver-frame short forms, propulsion subsystem metrics, propellant codes, spacecraft size classes, and verification tags used throughout this report.
+            </p>
+            <div class="rpt-glossary-grid">
+              <div class="rpt-glossary-card">
+                <h4>Orbital Mechanics &amp; 6-Element Keplerian Terms</h4>
+                <dl class="rpt-glossary-dl">
+                  <dt>LEO / MEO / GEO</dt><dd>Low Earth Orbit (~160–2,000 km), Medium Earth Orbit (~2,000–35,786 km), and Geostationary Earth Orbit (35,786 km circular, 0° inclination).</dd>
+                  <dt>GTO / HEO / SSO</dt><dd>Geostationary Transfer Orbit, Highly Elliptical Orbit (e.g., Molniya), and Sun-Synchronous Orbit (~97–99° inclination).</dd>
+                  <dt>LLO / TLI / LOI</dt><dd>Low Lunar Orbit, Trans-Lunar Injection, and Lunar Orbit Insertion.</dd>
+                  <dt>TMI / MOI</dt><dd>Trans-Mars Injection and Mars Orbit Insertion.</dd>
+                  <dt>h_p / h_a (hp / ha)</dt><dd>Perigee altitude (closest point to Earth surface, km) and apogee altitude (farthest point, km).</dd>
+                  <dt>a, e, i</dt><dd>Semi-major axis (km), orbital eccentricity (0 = circular, 0 &lt; e &lt; 1 = elliptical), and orbital inclination (deg).</dd>
+                  <dt>Ω (RAAN)</dt><dd>Right Ascension of the Ascending Node — inertial longitude where the orbit crosses the equatorial plane northbound (deg).</dd>
+                  <dt>ω (argp)</dt><dd>Argument of Perigee — angle in the orbital plane from the ascending node to perigee (deg).</dd>
+                  <dt>ν₀ (nu) / u</dt><dd>Initial True Anomaly (angle from perigee to spacecraft) and Argument of Latitude (u = ω + ν, angle from ascending node).</dd>
+                  <dt>θ (Dihedral)</dt><dd>Exact 3D spherical angle between two orbital planes combining both Δi and ΔΩ.</dd>
+                  <dt>AN / DN</dt><dd>Ascending Node (equatorial crossing northbound) and Descending Node (equatorial crossing southbound).</dd>
+                  <dt>Δv / TOF</dt><dd>Velocity change impulse budget (m/s) and Time of Flight (days).</dd>
+                  <dt>SK / NSSK / EWSK</dt><dd>Station Keeping, North–South Station Keeping (inclination control), and East–West Station Keeping (longitude/eccentricity control).</dd>
+                  <dt>SRP / EOL / PMD</dt><dd>Solar Radiation Pressure, End of Life, and Post-Mission Disposal (de-orbit or +300 km graveyard).</dd>
+                  <dt>R_E / μ / g₀</dt><dd>Earth equatorial radius (6,378.137 km), Earth gravitational parameter (3.986004×10¹⁴ m³/s²), and standard gravity (9.80665 m/s²).</dd>
+                </dl>
+              </div>
+
+              <div class="rpt-glossary-card">
+                <h4>Coordinate Frames, Vehicle Split &amp; Basilisk Simulation</h4>
+                <dl class="rpt-glossary-dl">
+                  <dt>ECI</dt><dd>Earth-Centered Inertial 3D Cartesian coordinate frame (X, Y, Z).</dd>
+                  <dt>RTN [R, T, N]</dt><dd>Local orbital frame: Radial (outward from Earth center), Transverse/Tangential (along orbital motion), and Normal (out-of-plane along angular momentum ĥ).</dd>
+                  <dt>AN–DN / N–S</dt><dd>Line of Nodes axis (n̂) and Earth North–South polar axis (ẑ) used in the 3-Axis Orthogonal Orbit Projections.</dd>
+                  <dt>LV / S/C (SAT)</dt><dd>Launch Vehicle (rocket upper stage) and Spacecraft / Satellite.</dd>
+                  <dt>3-DOF / FSW</dt><dd>Three-Degree-of-Freedom translational orbital dynamics and Flight Software guidance module.</dd>
+                  <dt>BSK / Vizard (.bin)</dt><dd>Basilisk astrodynamics simulation framework and its 3D Unity playback visualizer binary file format.</dd>
+                  <dt>PWM / SMA</dt><dd>Pulse-Width Modulation (used in LEO drag compensation) and Semi-Major Axis.</dd>
+                  <dt>SSE / CSV / JSON</dt><dd>Server-Sent Events (live simulation progress streaming), Comma-Separated Values export, and JavaScript Object Notation preset/snapshot format.</dd>
+                </dl>
+              </div>
+
+              <div class="rpt-glossary-card">
+                <h4>Propulsion Performance, Mass &amp; Power Metrics</h4>
+                <dl class="rpt-glossary-dl">
+                  <dt>Isp</dt><dd>Specific Impulse (seconds) — propellant efficiency metric; exhaust velocity v_e = Isp · g₀.</dd>
+                  <dt>Tot. Imp. (kN·s)</dt><dd>Delivered Total Impulse = ∫ F dt ≈ m_p · Isp · g₀ (kilonewton-seconds).</dd>
+                  <dt>S/C T/W</dt><dd>Spacecraft Wet Thrust-to-Weight ratio = Thrust / (M_wet · g₀), dimensionless.</dd>
+                  <dt>Prop T/W (W/D)</dt><dd>Propulsion-subsystem Thrust-to-Weight ratio computed over Propulsion Wet mass (W) and Propulsion Dry mass (D).</dd>
+                  <dt>m_p</dt><dd>Required usable propellant mass (kg) from the Tsiolkovsky rocket equation with design margin k_Δv.</dd>
+                  <dt>Fixed α (kg)</dt><dd>Fixed propulsion dry hardware mass (thruster head, PPU/electronics, valves, feed lines) independent of tank size.</dd>
+                  <dt>Tank β·m_p</dt><dd>Propellant-scaled tank &amp; pressurant structural mass (tankage fraction β multiplied by propellant mass m_p, kg).</dd>
+                  <dt>Array (kg / m²)</dt><dd>Propulsion-dedicated solar array mass (P_prop / specific power W/kg) and surface area (P_prop / areal power density W/m²).</dd>
+                  <dt>Prop Batt / Pay. Batt</dt><dd>Propulsion firing buffer battery (kg) kept strictly separate from the Payload / Bus eclipse battery (kg).</dd>
+                  <dt>Prop. Dry</dt><dd>Total propulsion dry mass = Fixed α + Tank β·m_p + Prop Solar Array + Prop Battery (kg).</dd>
+                  <dt>S/C Dry / S/C Wet</dt><dd>Total spacecraft dry mass (Payload + Bus + Pay. Batt + Prop. Dry) and launch wet mass (S/C Dry + m_p).</dd>
+                  <dt>DoD / Wh/kg / W/m²</dt><dd>Battery Depth of Discharge (0–1), battery specific energy (Wh/kg), and solar array areal power density (W/m²).</dd>
+                </dl>
+              </div>
+
+              <div class="rpt-glossary-card">
+                <h4>Thruster Technologies, Propellants, Classes &amp; Gates</h4>
+                <dl class="rpt-glossary-dl">
+                  <dt>FEEP / PPT / VAT</dt><dd>Field-Emission Electric Propulsion, Pulsed Plasma Thruster, and Vacuum Arc Thruster.</dd>
+                  <dt>MPD / Hall / Gridded</dt><dd>Magnetoplasmadynamic thruster, Hall-effect thruster, and Gridded electrostatic ion engine.</dd>
+                  <dt>N2H4 / ADN / HAN</dt><dd>Hydrazine monopropellant, Ammonium Dinitramide (LMP-103S green), and Hydroxylammonium Nitrate (AF-M315E / ASCENT green).</dd>
+                  <dt>Xe / Kr / I2 / N2O</dt><dd>Xenon, Krypton, Iodine (electric propellants), and Nitrous Oxide (warm-gas / hybrid / bipropellant oxidizer).</dd>
+                  <dt>C1 – C5 Classes</dt><dd>Spacecraft wet-mass classes: C1 Nano (2–6 kg, 1–3U), C2 Micro (6–25 kg, 6–12U), C3 SmallSat (25–150 kg), C4 Medium (150–500 kg), C5 Large (&gt;500 kg).</dd>
+                  <dt>CONDITIONAL</dt><dd>Passed all 8 preliminary quantitative gates; requires detailed packaging, thermal, and operational verification.</dd>
+                  <dt>PASS / FAIL / UNKNOWN</dt><dd>Per-gate screening outcomes across Mass, Time, Power, Impulse, Load, Lifetime, Volume, and Operations.</dd>
+                  <dt>ANALYTIC / SIMULATED</dt><dd>Provenance tag distinguishing Stage 1 closed-form astrodynamics from Stage 2 live Basilisk 3-DOF numerical integration.</dd>
+                </dl>
+              </div>
+            </div>
+          </section>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <!-- ================================================================
+       MODAL 1: SAVE NAMED PRESET (JSON IN ORGANIZED SUBFOLDER)
+       ================================================================ -->
+  <div id="preset-modal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="preset-modal-title">Save JSON Preset</h3>
+        <button type="button" class="btn-dark-ghost btn-xs" id="btn-close-preset-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-row">
+          <label for="preset-name-input">Preset Name</label>
+          <input type="text" id="preset-name-input" class="dark-input" placeholder="e.g., C3_SmallSat_50kg" />
+        </div>
+        <div class="field-row">
+          <label for="preset-desc-input">Description (optional)</label>
+          <input type="text" id="preset-desc-input" class="dark-input" placeholder="Short engineering note" />
+        </div>
+        <div class="field-hint" id="preset-modal-path-hint">Saved to output/presets/…</div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-dark-ghost" id="btn-cancel-preset-modal">Cancel</button>
+        <button type="button" class="btn-dark-primary" id="btn-confirm-save-preset">Save JSON File</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================
+       MODAL 2: LOCAL DIRECTORY BROWSER (CROSS-PLATFORM)
+       ================================================================ -->
+  <div id="dir-modal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <h3>Select Local Output Directory</h3>
+        <button type="button" class="btn-dark-ghost btn-xs" id="btn-close-dir-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="dir-shortcuts" class="dir-shortcuts"></div>
+        <div class="dir-path-bar">
+          <input type="text" id="dir-current-path" class="dark-input" readonly />
+          <button type="button" id="btn-dir-up" class="btn-dark-ghost btn-sm">↑ Up</button>
+        </div>
+        <div id="dir-list" class="dir-list"></div>
+        <div class="dir-new-row">
+          <input type="text" id="dir-new-name" class="dark-input" placeholder="New subfolder name…" />
+          <button type="button" id="btn-dir-mkdir" class="btn-dark-secondary btn-sm">Create Folder</button>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-dark-ghost" id="btn-cancel-dir-modal">Cancel</button>
+        <button type="button" class="btn-dark-primary" id="btn-choose-dir">Use This Directory</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
